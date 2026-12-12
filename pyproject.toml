@@ -1,0 +1,57 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "qsg-custody"
+version = "0.6.0b1"
+description = "QSG Custody: encryption and detached ledger signing"
+readme = "README.md"
+license = "GPL-3.0-only"
+authors = [
+    {name = "Quamtx"}
+]
+maintainers = [
+    {name = "Quamtx"}
+]
+keywords = [
+    "encryption",
+    "post-quantum",
+    "ml-kem",
+    "ml-dsa",
+    "merkle",
+    "custody"
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Security :: Cryptography"
+]
+requires-python = ">=3.12"
+dependencies = [
+    "cryptography>=51.0.1,<52",
+    "rich>=14,<15",
+    "typer>=0.15,<1.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "build>=1.2,<2.0",
+    "pytest>=8.3,<9.0",
+]
+
+[project.scripts]
+qsg-custody = "qsg_custody.cli_qsg:app"
+
+[tool.setuptools.packages.find]
+include = ["qsg_custody*"]
+
+[tool.pytest.ini_options]
+minversion = "8.0"
+addopts = "-ra -q"
+testpaths = ["tests"]
+pythonpath = ["."]

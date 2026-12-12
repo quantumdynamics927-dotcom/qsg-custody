@@ -1,0 +1,48 @@
+QSG Vault
+Copyright 2026 Peter Matejka (Quamtx)
+
+This product includes software developed for emergent consciousness research
+and multi-agent intelligence systems.
+
+Licensed under the GNU General Public License, Version 3.0.
+
+==============================================================================
+
+THIRD-PARTY COMPONENTS
+
+This project may include or reference the following third-party components:
+
+- Python Standard Library (PSF License)
+- PyTorch (BSD-style License)
+- NumPy (BSD License)
+- Rich Console Library (MIT License)
+- Typer (MIT License)
+- Pydantic (MIT License)
+
+See requirements.txt for complete dependency list.
+
+==============================================================================
+
+TRADEMARK DISCLAIMER
+
+IBM, IBM Quantum, Qiskit, and IBM Quantum backend names are trademarks of
+International Business Machines Corporation. This is independent research.
+Circuits were executed on publicly accessible IBM Quantum processors.
+IBM did not review, sponsor, validate, or endorse this repository or its claims.
+
+==============================================================================
+
+CONSCIOUSNESS RESEARCH ACKNOWLEDGMENTS
+
+This project draws inspiration from:
+- Integrated Information Theory (IIT) - Giulio Tononi
+- Global Workspace Theory (GWT) - Bernard Baars
+- Orchestrated Objective Reduction (Orch OR) - Penrose & Hameroff
+- Sacred Geometry principles and Phi-harmonic resonance
+
+==============================================================================
+
+For the full license text, see LICENSE file.
+For the security policy, see SECURITY.md file.
+
+Questions? Contact: security@quantumsecuregateway.com
