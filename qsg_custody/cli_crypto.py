@@ -27,6 +27,13 @@ from .crypto import (
     mldsa65_fingerprint,
     public_key_fingerprints,
 )
+from .files import (
+    CustodyPathError,
+    default_extract_path,
+    encrypt_path,
+    extract_directory,
+    is_directory_payload,
+)
 from .output import emit_json_document
 
 console = Console()
@@ -275,17 +282,27 @@ def keystore_change_passphrase_command(
 
 
 def encrypt_ledger_command(
+    path: Path | None = typer.Argument(
+        None,
+        help=(
+            "File or folder to encrypt into a v3 artifact. Omit it to encrypt "
+            "the evidence ledger under --root."
+        ),
+    ),
     root: Path = typer.Option(
         Path("."),
         "--root",
-        help="Path to the custody root directory.",
+        help="Custody root directory for the ledger mode.",
     ),
-    output_dir: Path | None = typer.Option(
+    output: Path | None = typer.Option(
         None,
+        "--output",
         "--output-dir",
         "-o",
-        help="Output directory for the encrypted artifact. "
-        "Defaults to evidence_ledger/ inside the root.",
+        help=(
+            "Output path for a file/folder artifact, or output directory for "
+            "the ledger mode."
+        ),
     ),
     keystore_path: Path | None = typer.Option(
         None,
@@ -298,7 +315,12 @@ def encrypt_ledger_command(
         help="Emit structured JSON instead of Rich output.",
     ),
 ) -> None:
-    """Encrypt the evidence ledger with the v3 Composite ML-KEM-24 envelope."""
+    """Encrypt a file, a folder, or the evidence ledger.
+
+    A file or folder is sealed with the v3 Composite ML-KEM-24 envelope. A
+    folder is packed as a deterministic tar behind the ``QSG-CUSTODY-DIR-V1``
+    header and sealed as a single artifact.
+    """
     store_path = keystore_path or default_keystore_path()
     if not store_path.exists():
         console.print(
@@ -313,8 +335,56 @@ def encrypt_ledger_command(
         console.print(f"[red]Error:[/red] {exc}")
         raise typer.Exit(code=1) from None
 
-    encryptor = VaultEncryptor(root.resolve())
+    if path is not None:
+        if root != Path("."):
+            console.print(
+                "[red]Error:[/red] a positional path cannot be combined with "
+                "--root (leave --root unset to encrypt a file or folder)"
+            )
+            raise typer.Exit(code=1)
+        try:
+            enc_path, artifact, kind = encrypt_path(
+                path,
+                keystore.public_keys,
+                pinned_fingerprint=keystore.pinned_fingerprint,
+                output_path=output,
+            )
+        except (CustodyPathError, OSError, ValueError) as exc:
+            console.print(f"[red]Error:[/red] {exc}")
+            raise typer.Exit(code=1) from None
+
+        payload = {
+            "encrypted_path": str(enc_path),
+            "source": str(path),
+            "kind": kind,
+            "keystore_path": str(store_path),
+            "key_id": artifact.key_id,
+            "crypto_suite": artifact.crypto_suite,
+            "format_version": artifact.format_version,
+        }
+        if json_out:
+            typer.echo(emit_json_document(payload))
+            return
+        console.print(
+            Panel.fit(
+                f"Source: {path}\n"
+                f"Kind: {kind}\n"
+                f"Suite: {artifact.crypto_suite}\n"
+                f"Format: v{artifact.format_version}\n"
+                f"Key ID: {artifact.key_id}\n"
+                f"Encrypted: {enc_path}\n"
+                f"Keystore: {store_path}",
+                title="QSG Custody Encrypted",
+            )
+        )
+        console.print(
+            "\n[green]Only the public half of the keystore was used; no "
+            "passphrase was needed.[/green]"
+        )
+        return
+
     try:
+        encryptor = VaultEncryptor(root.resolve())
         enc_path, artifact = encryptor.encrypt_evidence_ledger_hybrid(
             keystore.public_keys,
             pinned_fingerprint=keystore.pinned_fingerprint,
@@ -323,9 +393,9 @@ def encrypt_ledger_command(
         console.print(f"[red]Error:[/red] {exc}")
         raise typer.Exit(code=1) from None
 
-    if output_dir:
-        output_dir.mkdir(parents=True, exist_ok=True)
-        final_enc_path = output_dir / enc_path.name
+    if output:
+        output.mkdir(parents=True, exist_ok=True)
+        final_enc_path = output / enc_path.name
         enc_path.replace(final_enc_path)
         enc_path = final_enc_path
 
@@ -391,6 +461,11 @@ def decrypt_ledger_command(
         "--passphrase-file",
         help="Read the passphrase from a file (trailing CR/LF stripped).",
     ),
+    force: bool = typer.Option(
+        False,
+        "--force",
+        help="Overwrite a non-empty extraction directory.",
+    ),
     allow_v2_reads: bool = typer.Option(
         False,
         "--allow-v2-reads",
@@ -429,11 +504,26 @@ def decrypt_ledger_command(
         )
         try:
             key_pair = VaultKeystore.load(store_path).unlock(passphrase)
-            result_path = HybridDecryptor.decrypt_file(
-                encrypted_path,
-                key_pair,
-                output_path,
-            )
+            artifact = HybridDecryptor.load_artifact(encrypted_path)
+            plaintext = artifact.decrypt(key_pair)
+            if is_directory_payload(plaintext):
+                destination = output_path or default_extract_path(encrypted_path)
+                result_path = extract_directory(
+                    plaintext,
+                    destination,
+                    force=force,
+                )
+                result_kind = "directory"
+            else:
+                if output_path is None:
+                    stem = encrypted_path.stem
+                    if stem.endswith(".enc"):
+                        stem = stem[:-4]
+                    result_path = encrypted_path.parent / stem
+                else:
+                    result_path = output_path
+                result_path.write_bytes(plaintext)
+                result_kind = "file"
         except Exception as exc:
             console.print(f"[red]Decryption failed:[/red] {exc}")
             raise typer.Exit(code=1) from None
@@ -459,6 +549,7 @@ def decrypt_ledger_command(
                 output_path,
                 allow_v2_reads=True,
             )
+            result_kind = "file"
         except Exception as exc:
             console.print(f"[red]Decryption failed:[/red] {exc}")
             raise typer.Exit(code=1) from None
@@ -474,6 +565,7 @@ def decrypt_ledger_command(
                 {
                     "decrypted_path": str(result_path),
                     "source": str(encrypted_path),
+                    "kind": result_kind,
                     "crypto_suite": document.get("crypto_suite"),
                 }
             )
@@ -483,7 +575,8 @@ def decrypt_ledger_command(
         Panel.fit(
             f"Source: {encrypted_path}\n"
             f"Format: v{format_version}\n"
+            f"Kind: {result_kind}\n"
             f"Decrypted: {result_path}",
-            title="QSG Custody Ledger Decrypted",
+            title="QSG Custody Decrypted",
         )
     )

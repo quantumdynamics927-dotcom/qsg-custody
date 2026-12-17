@@ -1,7 +1,7 @@
 """Public QSG Custody CLI.
 
 Only custody commands are registered here: keystore, encrypt, decrypt, sign,
-verify, and doctor. Research commands live in ``qsg_custody.cli``.
+verify, bundle, and doctor. Research commands live in ``qsg_custody.cli``.
 """
 
 from __future__ import annotations
@@ -15,6 +15,7 @@ import typer
 from rich.console import Console
 from rich.panel import Panel
 
+from .cli_bundle import bundle_app
 from .cli_crypto import (
     _read_passphrase,
     decrypt_ledger_command,
@@ -79,6 +80,7 @@ def _read_consistency_proof(path: Path) -> list[bytes]:
 
 
 app.add_typer(keystore_app, name="keystore")
+app.add_typer(bundle_app, name="bundle")
 app.command("encrypt")(encrypt_ledger_command)
 app.command("decrypt")(decrypt_ledger_command)
 

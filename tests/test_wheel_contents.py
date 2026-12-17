@@ -9,8 +9,11 @@ from pathlib import Path
 
 EXPECTED_MODULES = {
     "qsg_custody/__init__.py",
+    "qsg_custody/bundle.py",
+    "qsg_custody/cli_bundle.py",
     "qsg_custody/cli_crypto.py",
     "qsg_custody/cli_qsg.py",
+    "qsg_custody/files.py",
     "qsg_custody/output.py",
     "qsg_custody/crypto/__init__.py",
     "qsg_custody/crypto/hybrid.py",

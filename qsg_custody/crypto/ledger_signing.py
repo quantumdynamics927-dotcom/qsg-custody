@@ -234,11 +234,8 @@ def verify_head(
     return True
 
 
-def load_head(path: Path) -> LedgerHead:
-    try:
-        data = loads_strict(path.read_text(encoding="utf-8"))
-    except (OSError, ValueError) as exc:
-        raise LedgerSignatureError(f"Could not read ledger head: {path}") from exc
+def head_from_dict(data: Any) -> LedgerHead:
+    """Build a :class:`LedgerHead` from an already-parsed JSON object."""
     if not isinstance(data, Mapping):
         raise LedgerSignatureError("ledger head must be a JSON object")
     try:
@@ -257,6 +254,14 @@ def load_head(path: Path) -> LedgerHead:
         )
     except (KeyError, TypeError, ValueError) as exc:
         raise LedgerSignatureError("ledger head is malformed") from exc
+
+
+def load_head(path: Path) -> LedgerHead:
+    try:
+        data = loads_strict(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        raise LedgerSignatureError(f"Could not read ledger head: {path}") from exc
+    return head_from_dict(data)
 
 
 def write_detached(

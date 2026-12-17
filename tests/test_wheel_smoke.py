@@ -113,6 +113,27 @@ def test_wheel_runs_custody_flow_without_source_tree(tmp_path: Path) -> None:
         ])
         assert decrypted.read_text(encoding="utf-8") == '{"ledger": "payload"}'
 
+        payload = work / "payload.txt"
+        payload.write_text("file custody payload", encoding="utf-8")
+        run(["encrypt", str(payload), "--keystore", str(ks), "--json"])
+        roundtrip = work / "roundtrip.txt"
+        run([
+            "decrypt", str(work / "payload.txt.enc.json"), "--keystore", str(ks),
+            "--passphrase-file", str(work / "passphrase.txt"),
+            "--output", str(roundtrip), "--json",
+        ])
+        assert roundtrip.read_text(encoding="utf-8") == "file custody payload"
+
+        bundle = work / "evidence.qsgevidence"
+        run([
+            "bundle", "create", str(payload), "--out", str(bundle),
+            "--keystore", str(ks),
+            "--passphrase-file", str(work / "passphrase.txt"),
+            "--include-raw", "--json",
+        ])
+        verified_bundle = run(["bundle", "verify", str(bundle), "--report", "json"])
+        assert '"result":"OK"' in verified_bundle.output
+
         head = work / "head.json"
         sig = work / "head.sig"
         anchor = work / "anchor.json"

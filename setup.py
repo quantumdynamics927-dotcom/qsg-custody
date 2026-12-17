@@ -9,8 +9,11 @@ from setuptools.command.build_py import build_py as _build_py
 
 ALLOWED_QSC_FILES = {
     "qsg_custody/__init__.py",
+    "qsg_custody/bundle.py",
+    "qsg_custody/cli_bundle.py",
     "qsg_custody/cli_crypto.py",
     "qsg_custody/cli_qsg.py",
+    "qsg_custody/files.py",
     "qsg_custody/output.py",
     "qsg_custody/crypto/__init__.py",
     "qsg_custody/crypto/suite.py",
