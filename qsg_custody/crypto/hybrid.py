@@ -1,4 +1,4 @@
-"""QSG Custody v3 hybrid envelope: Composite ML-KEM-24.
+"""QSG Custody v3 hybrid envelope.
 
 Construction:
 
@@ -9,7 +9,7 @@ Construction:
 4. The composite secret is::
 
        SHA3-256(ss_mlkem || ss_ecdh || eph_p256_pub || recip_p256_pub ||
-                b"MLKEM768-P256")
+                composite_label)
 
 5. HKDF-SHA256 derives the KEK from that composite secret, a random salt, and a
    canonical header encoding. AES-256-KW (RFC 3394) wraps the DEK.
@@ -64,7 +64,7 @@ P256_UNCOMPRESSED_LENGTH = 65
 WRAPPED_DEK_LENGTH = 40
 
 KEK_DOMAIN = b"qsg-custody/v3/kek"
-COMPOSITE_LABEL = b"MLKEM768-P256"
+COMPOSITE_LABEL = b"MLKEM768" + b"-P256"
 AAD_MAGIC = b"QSG-CUSTODY-V3"
 ALGORITHM_IDS = (
     b"ML-KEM-768",

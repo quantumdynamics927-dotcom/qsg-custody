@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "qsg-custody"
-version = "0.7.0b3"
+version = "0.7.0b4"
 description = "QSG Custody: encryption and detached ledger signing"
 readme = "README.md"
 license = "AGPL-3.0-only"
@@ -28,6 +28,7 @@ classifiers = [
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3 :: Only",
     "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
     "Programming Language :: Python :: 3.14",
     "Topic :: Security :: Cryptography"
 ]
@@ -51,6 +52,9 @@ qsg-custody = "qsg_custody.cli_qsg:app"
 Homepage = "https://quantumsecuregateway.com/"
 Documentation = "https://quantumsecuregateway.com/docs/"
 Security = "https://quantumsecuregateway.com/security/"
+Source = "https://github.com/quantumdynamics927-dotcom/qsg-custody"
+Issues = "https://github.com/quantumdynamics927-dotcom/qsg-custody/issues"
+Changelog = "https://github.com/quantumdynamics927-dotcom/qsg-custody/blob/main/CHANGELOG.md"
 
 [tool.setuptools.packages.find]
 include = ["qsg_custody*"]

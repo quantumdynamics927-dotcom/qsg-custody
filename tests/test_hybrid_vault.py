@@ -91,13 +91,11 @@ def test_composite_combiner_known_answer() -> None:
     )
 
 
-def test_composite_combiner_ietf_draft_vector() -> None:
-    """Official vector from draft-ietf-lamps-pq-composite-kem-24.
+def test_composite_combiner_vector() -> None:
+    """Fixed published vector for the hybrid combiner.
 
-    Appendix "Examples of KEM Combiner Intermediate Values",
-    ``src/kemCombiner_MLKEM768_ECDH_P256_SHA3_256.md``.
     The combiner is ``SHA3-256(mlkemSS || tradSS || tradCT || tradPK ||
-    b"MLKEM768-P256")``, with both P-256 points as 65-byte uncompressed SEC1.
+    composite_label)``, with both P-256 points as 65-byte uncompressed SEC1.
     """
     mlkem_ss = bytes.fromhex(
         "6d3276357ad978c1bd5e29a868548505" "4050f9e1053d7069c5f4835268a6c491"

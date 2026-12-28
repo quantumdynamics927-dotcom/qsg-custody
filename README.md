@@ -5,14 +5,13 @@
 QSG Custody is a custody toolkit for encrypted evidence and detached ledger
 signing.
 
-- **Hybrid envelope:** ML-KEM-768 (FIPS 203) + ECDH P-256, SHA3-256 composite
-  secret, HKDF-SHA256, AES-256-KW, and AES-256-GCM.
+- **Hybrid envelope:** hybrid ML-KEM-768 + ECDH P-256 key establishment, SHA3-256 combiner, HKDF-SHA256, AES-256-KW, and AES-256-GCM.
 - **Keystore:** passphrase-protected ML-KEM-768, P-256, and ML-DSA-65 (FIPS 204)
   keys using PBKDF2-HMAC-SHA256 (600,000 iterations by default; Argon2id
   optional).
 - **Ledger signing:** RFC 8785 JCS with floats rejected, RFC 9162 Merkle
-  inclusion/consistency proofs, detached ML-DSA-65 heads, and an external
-  rollback anchor.
+  inclusion/consistency proofs, detached ML-DSA-65 heads, and a local
+  anti-rollback anchor file.
 - **Files and folders:** deterministic tar archives sealed with the v3
   envelope, with safe, non-escaping extraction.
 - **Offline evidence bundles:** portable `.qsgevidence` packages that prove
@@ -29,7 +28,10 @@ AES-256-GCM is the authenticated encryption algorithm used for the data. AES-256
 There is no passphrase recovery. If you lose it, encrypted data cannot be
 recovered.
 
-Planned, not yet available: `/custody/` and `/v1/custody/`.
+Today there is no independent external anchor. The anti-rollback anchor is a
+local file.
+
+Planned, not yet available: the managed /v1/custody/ API. The /custody/ page documents the local toolkit.
 
 ## Installation
 
@@ -73,7 +75,9 @@ Merkle tree and unchanged relative to a signed ML-DSA-65 head. It does not
 demonstrate that the data is true, nor, without an external anchor, when it
 existed. Verification runs fully offline and never opens the keystore. This is
 still a beta, without an independent audit, distributed under
-`AGPL-3.0-only`; see `LICENSING.md` for commercial terms.
+`AGPL-3.0-only`; see
+[LICENSING.md](https://github.com/quantumdynamics927-dotcom/qsg-custody/blob/main/LICENSING.md)
+for commercial terms.
 
 ## Scientific lab profile
 
