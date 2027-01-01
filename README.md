@@ -73,11 +73,7 @@ qsg-custody bundle verify evidence.qsgevidence --report text
 A bundle demonstrates that the recorded files are included in an RFC 9162
 Merkle tree and unchanged relative to a signed ML-DSA-65 head. It does not
 demonstrate that the data is true, nor, without an external anchor, when it
-existed. Verification runs fully offline and never opens the keystore. This is
-still a beta, without an independent audit, distributed under
-`AGPL-3.0-only`; see
-[LICENSING.md](https://github.com/quantumdynamics927-dotcom/qsg-custody/blob/main/LICENSING.md)
-for commercial terms.
+existed. Verification runs fully offline and never opens the keystore. This is still a beta, without an independent audit, distributed under `AGPL-3.0-only`. See the Licensing section below.
 
 ## Scientific lab profile
 
@@ -134,3 +130,13 @@ apply to human sequence data.
 ## Distribution policy
 
 CI builds the wheel, installs it outside the source tree, and exercises version, doctor, keystore, encrypt/decrypt, sign, and verify.
+
+## Licensing
+
+Copyright 2026 Peter Matejka.
+
+QSG Custody is dual-licensed. It is available under the GNU Affero General Public License, version 3 only (`AGPL-3.0-only`). If you distribute QSG Custody, whether modified or unmodified, you must meet the source and notice requirements of that license. If you modify it and enable users to interact with your modified version remotely through a computer network, you must also offer those users the Corresponding Source. See [LICENSE](https://github.com/quantumdynamics927-dotcom/qsg-custody/blob/main/LICENSE) and [LICENSING.md](https://github.com/quantumdynamics927-dotcom/qsg-custody/blob/main/LICENSING.md).
+
+A commercial license is available only through a separate written agreement with Peter Matejka for embedding QSG Custody in proprietary software, redistributing it without AGPL obligations, or deploying it in hosted services. It covers only the rights held by the copyright holder of QSG Custody; third-party dependencies remain subject to their own licenses. For commercial licensing, contact `contact@quantumsecuregateway.com`.
+
+QSG Custody is a public beta and is provided "as is", without warranty. The commercial license does not by itself include support, a service level agreement, or any warranty.

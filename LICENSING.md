@@ -17,18 +17,11 @@ deployment, use the commercial license instead.
 
 A separate commercial license is available for proprietary integration,
 closed-source distribution, and SaaS or hosted deployments where the AGPL
-obligations are not suitable. Commercial terms are agreed in writing with the
-maintainers; they are not granted by this document.
-
-For commercial licensing, contact the maintainers through the project website
-listed in `pyproject.toml` under `[project.urls]`.
+obligations are not suitable. The commercial license is available only by a separate written agreement with Peter Matejka; this document does not grant it. For commercial licensing, contact `contact@quantumsecuregateway.com`.
 
 ## Contributions
 
-Unless a contribution is explicitly marked otherwise, contributions submitted
-to this repository are accepted under `AGPL-3.0-only` and may also be made
-available under the commercial license. Contributors confirm that they have
-the right to grant those terms.
+External contributions are accepted only under the terms described in `CONTRIBUTING.md`.
 
 ## No warranty
 

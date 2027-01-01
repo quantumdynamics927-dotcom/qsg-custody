@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.7.0b5] - 2027-01-01
+
+0.7.0b5: Add verify-receipt for QSG hybrid ML-DSA-65 + Ed25519 receipts. Clarify dual licensing and contribution terms.
+
 ## [0.7.0b4] - 2026-12-28
 
 ### Changed
