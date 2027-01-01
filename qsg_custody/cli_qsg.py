@@ -39,6 +39,7 @@ from .crypto import (
     write_detached,
 )
 from .output import emit_json_document
+from .receipts import verify_receipt
 
 app = typer.Typer(
     help="QSG Custody: encryption and detached ledger signing.",
@@ -64,6 +65,16 @@ def _main(
     ),
 ) -> None:
     """QSG Custody command group."""
+
+
+def _read_json_object(path: Path, label: str) -> dict:
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise ValueError(f"cannot read {label}: {exc}") from exc
+    if not isinstance(data, dict):
+        raise ValueError(f"{label} must be a JSON object")
+    return data
 
 
 def _read_consistency_proof(path: Path) -> list[bytes]:
@@ -269,6 +280,73 @@ def verify_command(
             title="QSG Custody Head Verified",
         )
     )
+
+
+@app.command("verify-receipt")
+def verify_receipt_command(
+    receipt_path: Path = typer.Argument(..., help="QSG-RECEIPT-v1 receipt JSON."),
+    pubkeys_path: Path = typer.Option(
+        ...,
+        "--pubkeys",
+        help="Published keyset JSON with the ML-DSA-65 and Ed25519 public keys.",
+    ),
+    reveal_path: Path | None = typer.Option(
+        None,
+        "--reveal",
+        help="Optional reveal JSON (salt and payload bytes) to recompute the commitment.",
+    ),
+    json_out: bool = typer.Option(False, "--json"),
+) -> None:
+    """Verify a QSG-RECEIPT-v1 receipt offline (exit 0 valid, 1 invalid)."""
+    try:
+        receipt = _read_json_object(receipt_path, "receipt")
+        pubkeys = _read_json_object(pubkeys_path, "pubkeys")
+        reveal = (
+            _read_json_object(reveal_path, "reveal")
+            if reveal_path is not None
+            else None
+        )
+    except ValueError as exc:
+        console.print(f"[red]Invalid receipt:[/red] {exc}")
+        raise typer.Exit(code=1) from None
+
+    ok, reason = verify_receipt(receipt, reveal, pubkeys)
+    payload = {
+        "valid": ok,
+        "reason": reason,
+        "key_id": receipt.get("key_id"),
+        "request_id": receipt.get("request_id"),
+        "revealed": reveal is not None,
+        "receipt": str(receipt_path),
+    }
+    if json_out:
+        typer.echo(emit_json_document(payload))
+    elif ok:
+        commitment_status = (
+            "recomputed from reveal" if reveal is not None else "authenticated only"
+        )
+        console.print(
+            Panel.fit(
+                f"Receipt: {receipt_path}\n"
+                f"Key ID: {payload['key_id']}\n"
+                f"Request: {payload['request_id']}\n"
+                f"Commitment: {commitment_status}\n"
+                "Signatures: ML-DSA-65 valid, Ed25519 valid",
+                title="QSG Custody Receipt Verified",
+            )
+        )
+    else:
+        console.print(
+            Panel.fit(
+                f"Receipt: {receipt_path}\n"
+                f"Key ID: {payload['key_id']}\n"
+                f"Reason: {reason}",
+                title="QSG Custody Receipt Rejected",
+            )
+        )
+
+    if not ok:
+        raise typer.Exit(code=1)
 
 
 @app.command("doctor")

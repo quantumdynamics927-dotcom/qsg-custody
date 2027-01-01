@@ -16,6 +16,7 @@ EXPECTED_MODULES = {
     "qsg_custody/files.py",
     "qsg_custody/lab.py",
     "qsg_custody/output.py",
+    "qsg_custody/receipts.py",
     "qsg_custody/crypto/__init__.py",
     "qsg_custody/crypto/hybrid.py",
     "qsg_custody/crypto/jcs.py",
