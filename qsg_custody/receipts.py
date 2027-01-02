@@ -14,12 +14,21 @@ Canonical message, every field prefixed with its own 4-byte big-endian length::
 Ed25519 public key)``, so one identifier binds both halves of the keyset.
 Verification never touches the network and never raises on malformed input:
 every rejection is returned as ``(False, reason)``.
+
+Transition cutoff: ``verify_receipt`` accepts an optional ``cutoff`` (the
+transition statement's ``T``). It is unset by default, and while it is unset
+this module behaves exactly as before. When it is set, a receipt is accepted as
+legacy only if both signatures verify and its timestamp is strictly before
+``T``; at or after ``T`` it is always rejected. A timestamp that cannot be
+parsed cannot be shown to precede ``T`` and is rejected too.
 """
 
 from __future__ import annotations
 
 import hashlib
+import re
 import struct
+from datetime import UTC, datetime
 from typing import Any, Final
 
 from cryptography.exceptions import InvalidSignature
@@ -27,7 +36,12 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 from cryptography.hazmat.primitives.asymmetric.mldsa import MLDSA65PublicKey
 
 DOMAIN: Final = b"QSG-RECEIPT-v1"
+DOCUMENT_VERSION: Final = "qsg-receipt-v1"
+ALG_LABEL: Final = "ML-DSA-65+Ed25519"
 KEY_ID_LENGTH: Final = 16
+_CUTOFF_TIMESTAMP_RE: Final = re.compile(
+    r"\A[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\.[0-9]{1,9})?Z\Z"
+)
 
 REQUIRED_FIELDS: Final = ("key_id", "request_id", "timestamp", "n_bytes", "commitment")
 SIGNATURE_FIELDS: Final = ("sig_mldsa65", "sig_ed25519")
@@ -100,6 +114,8 @@ def verify_receipt(
     receipt: dict,
     reveal: dict | None,
     pubkeys: dict,
+    *,
+    cutoff: datetime | None = None,
 ) -> tuple[bool, str]:
     """Verify one ``QSG-RECEIPT-v1`` receipt.
 
@@ -107,6 +123,11 @@ def verify_receipt(
     commitment is recomputed from those values and the payload length is
     checked against ``n_bytes``. When it is ``None`` only the commitment stored
     in the receipt is authenticated, and the payload stays hidden.
+
+    ``cutoff`` is the transition statement's ``T``. Unset (the default) means no
+    cutoff, which is the behaviour this function has always had. When set, a
+    receipt is accepted only if both signatures verify and its timestamp is
+    strictly before ``T``.
 
     Returns ``(True, "valid")`` or ``(False, reason)``. The function never
     raises for malformed input.
@@ -122,6 +143,16 @@ def verify_receipt(
     for name in SIGNATURE_FIELDS:
         if not receipt.get(name):
             return False, "missing signature: both signatures are required"
+
+    # The document version is part of what a reader is told it is holding even
+    # though it is not part of the signed bytes; a receipt that claims another
+    # version is not a v1 receipt.
+    if receipt.get("v") != DOCUMENT_VERSION:
+        return False, "unsupported receipt version"
+    # The v1 format has no algorithm field. If one is present it must describe
+    # this receipt exactly; it is never used to choose an algorithm.
+    if "alg" in receipt and receipt["alg"] != ALG_LABEL:
+        return False, "alg field does not match the v1 suite"
 
     try:
         key_id = _hex_bytes(receipt["key_id"], "key_id")
@@ -189,5 +220,22 @@ def verify_receipt(
         return False, "Ed25519 signature invalid"
     except Exception:  # noqa: BLE001 - never let a backend error escape
         return False, "Ed25519 signature invalid"
+
+    if cutoff is not None:
+        if cutoff.tzinfo is None:
+            cutoff = cutoff.replace(tzinfo=UTC)
+        # v1 receipts carry millisecond timestamps ("...T14:25:36.170Z"), so the
+        # cutoff comparison accepts the v1 grammar; v2 receipts are minted with
+        # exactly YYYY-MM-DDTHH:MM:SSZ and are checked strictly elsewhere.
+        if not isinstance(receipt["timestamp"], str) or not _CUTOFF_TIMESTAMP_RE.match(
+            receipt["timestamp"]
+        ):
+            return False, "timestamp is not a v1 ISO timestamp"
+        try:
+            instant = datetime.fromisoformat(receipt["timestamp"])
+        except ValueError:
+            return False, "timestamp is not a real instant"
+        if instant >= cutoff:
+            return False, "v1 receipt is at or after the transition cutoff"
 
     return True, "valid"

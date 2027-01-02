@@ -1,0 +1,78 @@
+{
+  "schema": 1,
+  "source_title": "NIST Cryptographic Algorithm Transitions",
+  "source_url": "https://csrc.nist.gov/projects/crypto-transitions",
+  "as_of": "2027-01-02",
+  "quantum_vulnerable_disallowed_after": "2032-12-31",
+  "notes": [
+    "Dates are data. The package only compares them.",
+    "Ed25519, P-256 and X25519 stop signing after 2027-12-31; verification of data already protected under them stays allowed.",
+    "RSA and P-384 are deprecated after 2028-12-31.",
+    "Quantum-vulnerable algorithms are disallowed after 2032-12-31."
+  ],
+  "algorithms": {
+    "Ed25519": {
+      "class": "classical-signature",
+      "quantum_vulnerable": true,
+      "sign_allowed_until": "2027-12-31",
+      "deprecated_after": null,
+      "verify_allowed_after_sign_cutoff": true
+    },
+    "P-256": {
+      "class": "classical-signature",
+      "quantum_vulnerable": true,
+      "sign_allowed_until": "2027-12-31",
+      "deprecated_after": null,
+      "verify_allowed_after_sign_cutoff": true
+    },
+    "X25519": {
+      "class": "classical-key-agreement",
+      "quantum_vulnerable": true,
+      "sign_allowed_until": "2027-12-31",
+      "deprecated_after": null,
+      "verify_allowed_after_sign_cutoff": true
+    },
+    "RSA": {
+      "class": "classical-signature",
+      "quantum_vulnerable": true,
+      "sign_allowed_until": null,
+      "deprecated_after": "2028-12-31",
+      "verify_allowed_after_sign_cutoff": true
+    },
+    "P-384": {
+      "class": "classical-signature",
+      "quantum_vulnerable": true,
+      "sign_allowed_until": null,
+      "deprecated_after": "2028-12-31",
+      "verify_allowed_after_sign_cutoff": true
+    },
+    "ML-DSA-65": {
+      "class": "post-quantum-signature",
+      "quantum_vulnerable": false,
+      "sign_allowed_until": null,
+      "deprecated_after": null,
+      "verify_allowed_after_sign_cutoff": true
+    },
+    "ML-DSA-87": {
+      "class": "post-quantum-signature",
+      "quantum_vulnerable": false,
+      "sign_allowed_until": null,
+      "deprecated_after": null,
+      "verify_allowed_after_sign_cutoff": true
+    },
+    "SLH-DSA-SHA2-256s": {
+      "class": "post-quantum-signature",
+      "quantum_vulnerable": false,
+      "sign_allowed_until": null,
+      "deprecated_after": null,
+      "verify_allowed_after_sign_cutoff": true
+    },
+    "SLH-DSA-SHA2-256f": {
+      "class": "post-quantum-signature",
+      "quantum_vulnerable": false,
+      "sign_allowed_until": null,
+      "deprecated_after": null,
+      "verify_allowed_after_sign_cutoff": true
+    }
+  }
+}

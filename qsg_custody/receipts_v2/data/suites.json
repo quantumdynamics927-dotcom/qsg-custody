@@ -1,0 +1,53 @@
+{
+  "schema": 1,
+  "description": "Data table for the QSG receipt suites. The verifier registers suites from code only; this table documents them and must match the registry exactly. It is never an input to algorithm selection.",
+  "receipt_version": "2",
+  "checkpoint_version": "1",
+  "suites": [
+    {
+      "suite_id": "S-SIG-1",
+      "algorithms": ["ML-DSA-87"],
+      "status": "active",
+      "purposes": ["receipt", "response", "transition"],
+      "contexts": {
+        "receipt": "QSG-RECEIPT-v2",
+        "response": "QSG-RESPONSE-v2",
+        "transition": "QSG-TRANSITION-v1"
+      },
+      "description": "ML-DSA-87 (FIPS 204) for receipts and responses"
+    },
+    {
+      "suite_id": "S-CKP-1",
+      "algorithms": ["ML-DSA-87", "SLH-DSA-SHA2-256s"],
+      "status": "active",
+      "purposes": ["checkpoint"],
+      "contexts": {
+        "checkpoint": "QSG-CHECKPOINT-v2"
+      },
+      "description": "ML-DSA-87 + SLH-DSA-SHA2-256s for hourly checkpoints"
+    },
+    {
+      "suite_id": "S-CKP-1F",
+      "algorithms": ["ML-DSA-87", "SLH-DSA-SHA2-256f"],
+      "status": "active",
+      "purposes": ["checkpoint"],
+      "contexts": {
+        "checkpoint": "QSG-CHECKPOINT-v2"
+      },
+      "description": "Registered variant selected only by measurement, never by default"
+    },
+    {
+      "suite_id": "S-LEGACY-V1",
+      "algorithms": ["ML-DSA-65", "Ed25519"],
+      "status": "legacy-verify-only",
+      "purposes": ["receipt-v1", "transition"],
+      "contexts": {
+        "receipt-v1": "QSG-RECEIPT-v1",
+        "transition": "QSG-TRANSITION-v1"
+      },
+      "description": "Verify only, never sign; key_id 533ec8c71e7c0269e96daea18ff36644 keeps its v1 identifier"
+    }
+  ],
+  "not_built": ["S-ENC-1"],
+  "future_hook": "A hybrid suite (P-384 + ML-KEM-1024, or ML-DSA-87 + ECDSA P-384) is added as one module plus one registry entry. It is not implemented."
+}

@@ -69,8 +69,8 @@ def _main(
 
 def _read_json_object(path: Path, label: str) -> dict:
     try:
-        data = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError) as exc:
+        data = loads_strict(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
         raise ValueError(f"cannot read {label}: {exc}") from exc
     if not isinstance(data, dict):
         raise ValueError(f"{label} must be a JSON object")
