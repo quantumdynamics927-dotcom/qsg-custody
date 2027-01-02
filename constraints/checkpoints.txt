@@ -1,0 +1,22 @@
+# Pinned, auditable install of the optional SLH-DSA (FIPS 205) checkpoint backend.
+#
+#   pip install --require-hashes -r constraints/checkpoints.txt
+#
+# Then install qsg-custody without resolving pqcrypto again:
+#
+#   pip install --no-deps qsg-custody
+#
+# Every file of the pqcrypto 1.0.0 release is listed with the SHA-256 that PyPI
+# publishes (https://pypi.org/pypi/pqcrypto/1.0.0/json). One hash was
+# cross-checked locally with `pip download` + `sha256sum`. pqcrypto 1.0.0 has
+# not had a formal third-party security audit; it is used only for SLH-DSA
+# checkpoint verification.
+pqcrypto==1.0.0 \
+    --hash=sha256:3c0aa8346222631418e7caac040a53cc1f5245553d3275ce1d8403cfe8dd9fb4 \
+    --hash=sha256:ccc13a4443a499d70aa9d29ce899e8782d4a5e57b79baa92fa13ea33512533c7 \
+    --hash=sha256:71b199d6460a646071cdb505e6acca8c9a050c3252bba023b8065b9518dce9c9 \
+    --hash=sha256:7068532dbc1225a9d668d59940bd96dc13f40175a757b2e31c69aa697781f4d0 \
+    --hash=sha256:f8c29900937b84ce18943694acb7276af36e2c52e1673debe02ecf9494472a35 \
+    --hash=sha256:9160e59a8b9a860ea960a0b2fb8b479ee2d56f3c062c4be3f86ce346807443dd \
+    --hash=sha256:d65d0fdbd2bfcfd80193d1d499142e63dd8ea6a072e1dc68b1b36fd49f9fdc8f \
+    --hash=sha256:b41e6cba972e010d5f3674d8a52bc75d8742e1e5d063b57ba172127cf3ef9c40

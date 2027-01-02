@@ -35,12 +35,16 @@ classifiers = [
 requires-python = ">=3.12"
 dependencies = [
     "cryptography>=51.0.1,<52",
-    "pqcrypto==1.0.0",
     "rich>=14,<15",
     "typer>=0.15,<1.0",
 ]
 
 [project.optional-dependencies]
+# Optional SLH-DSA (FIPS 205) backend, needed only to verify checkpoints.
+# Receipt (ML-DSA) verification works without it.
+checkpoints = [
+    "pqcrypto==1.0.0",
+]
 dev = [
     "build>=1.2,<2.0",
     "pytest>=8.3,<9.0",

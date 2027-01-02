@@ -32,7 +32,13 @@ from .registry import (
     register_suite,
     registered_suite_ids,
 )
-from .strictjson import StrictJSONError, loads_strict
+from .strictjson import (
+    MAX_DOCUMENT_BYTES,
+    MAX_DOCUMENT_DEPTH,
+    StrictJSONError,
+    loads_bounded,
+    loads_strict,
+)
 from .transition import (
     CUTOFF_ENV,
     build_transition_message,
@@ -45,6 +51,8 @@ __all__ = [
     "CUTOFF_ENV",
     "DEFAULT_CHECKPOINT_SUITE",
     "FIRST_PREVIOUS_CHECKPOINT",
+    "MAX_DOCUMENT_BYTES",
+    "MAX_DOCUMENT_DEPTH",
     "EncodingError",
     "KeyEntry",
     "KeySet",
@@ -62,6 +70,7 @@ __all__ = [
     "inclusion_proof",
     "is_canonical_timestamp",
     "load_policy",
+    "loads_bounded",
     "loads_strict",
     "merkle_root",
     "parse_timestamp",

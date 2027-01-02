@@ -33,6 +33,25 @@ local file.
 
 Planned, not yet available: the managed /v1/custody/ API. The /custody/ page documents the local toolkit.
 
+## Security
+
+pqcrypto 1.0.0 is used only for SLH-DSA (FIPS 205) checkpoint verification. It has not had a formal third-party security audit.
+
+`pqcrypto` is an optional `checkpoints` extra, not a core dependency: receipt
+(ML-DSA) verification works without it, and checkpoint verification raises a
+clear install hint when it is absent. To install the backend with every pqcrypto
+1.0.0 file pinned by SHA-256:
+
+```bash
+pip install --require-hashes -r constraints/checkpoints.txt
+```
+
+or let the package resolve it:
+
+```bash
+pip install 'qsg-custody[checkpoints]'
+```
+
 ## Installation
 
 QSG Custody requires Python 3.12 or newer.
