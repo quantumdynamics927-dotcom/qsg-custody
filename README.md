@@ -46,6 +46,11 @@ clear install hint when it is absent. To install the backend with every pqcrypto
 pip install --require-hashes -r constraints/checkpoints.txt
 ```
 
+The `constraints/checkpoints.txt` file ships in the source distribution
+(`qsg_custody-0.7.0b5.tar.gz`), so the pinned install works from an unpacked
+sdist without cloning the repository. The wheel does not carry it; use the
+`checkpoints` extra below when installing from the wheel.
+
 or let the package resolve it:
 
 ```bash

@@ -13,12 +13,14 @@ custody package is the authoritative *verifier* and ships no receipt signer.
 from __future__ import annotations
 
 import importlib
+import importlib.util
 import json
 from collections.abc import Sequence
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+import pytest
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from cryptography.hazmat.primitives.asymmetric.mldsa import (
     MLDSA65PrivateKey,
@@ -35,10 +37,30 @@ from qsg_custody.receipts_v2 import (
     inclusion_proof,
     merkle_root,
 )
-from qsg_custody.receipts_v2.algorithms import lp_key_id
+from qsg_custody.receipts_v2.algorithms import SLH_DSA_INSTALL_HINT, lp_key_id
 
 VECTORS_DIR = Path(__file__).resolve().parent / "vectors" / "receipts-v2"
 NOW = datetime(2027, 1, 2, 12, 0, 0, tzinfo=UTC)
+
+
+def _pqcrypto_available() -> bool:
+    try:
+        return importlib.util.find_spec("pqcrypto") is not None
+    except (ImportError, ValueError):
+        return False
+
+
+#: True when the optional SLH-DSA (checkpoint) backend is installed.
+HAS_PQCRYPTO = _pqcrypto_available()
+
+
+def require_pqcrypto() -> None:
+    """Skip the running test when the optional SLH-DSA backend is absent."""
+    pytest.importorskip("pqcrypto", reason=SLH_DSA_INSTALL_HINT)
+
+
+#: Decorator for a test that only runs with the ``checkpoints`` extra.
+needs_pqcrypto = pytest.mark.skipif(not HAS_PQCRYPTO, reason=SLH_DSA_INSTALL_HINT)
 
 RECEIPT_CONTEXT = b"QSG-RECEIPT-v2"
 RESPONSE_CONTEXT = b"QSG-RESPONSE-v2"

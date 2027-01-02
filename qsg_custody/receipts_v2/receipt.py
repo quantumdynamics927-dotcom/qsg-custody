@@ -16,7 +16,7 @@ algorithm.
 from __future__ import annotations
 
 import hashlib
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Any, Final
 
 from .encoding import (
@@ -26,6 +26,7 @@ from .encoding import (
     is_canonical_timestamp,
     lp,
     lp_text,
+    parse_timestamp,
     uint64be,
 )
 from .keys import KeySet
@@ -33,6 +34,7 @@ from .registry import SuiteRegistryError
 
 __all__ = [
     "COMMITMENT_BYTES",
+    "MAX_FUTURE_SKEW",
     "PURPOSE_RECEIPT",
     "PURPOSE_RESPONSE",
     "RECEIPT_VERSION",
@@ -59,6 +61,11 @@ SIGNATURE_FIELD: Final = "signatures"
 COMMITMENT_BYTES: Final = 32
 PURPOSE_RECEIPT: Final = "receipt"
 PURPOSE_RESPONSE: Final = "response"
+
+#: How far a signed receipt timestamp may run ahead of the verifier's clock.
+#: A small window absorbs clock skew between the issuer and the verifier without
+#: letting a receipt dated in the future pass as current.
+MAX_FUTURE_SKEW: Final = timedelta(seconds=300)
 
 
 def build_signed_message(
@@ -104,6 +111,7 @@ def verify_receipt_v2(
     *,
     now: datetime | None = None,
     purpose: str = PURPOSE_RECEIPT,
+    max_future_skew: timedelta = MAX_FUTURE_SKEW,
 ) -> tuple[bool, str]:
     """Verify one v2 receipt (or response) against ``keyset``.
 
@@ -111,6 +119,18 @@ def verify_receipt_v2(
     commitment is recomputed and the revealed length is checked against
     ``n_bytes``; when it is ``None`` only the commitment authenticated by the
     signature is checked. Never raises: every rejection is ``(False, reason)``.
+
+    ``now`` is the verifier's clock: it bounds the key's validity window and,
+    through ``max_future_skew`` (default :data:`MAX_FUTURE_SKEW`, 300 s), the
+    signed receipt timestamp. A receipt dated more than ``max_future_skew``
+    after ``now`` is rejected as ``receipt timestamp is in the future``; a
+    receipt dated in the past is still accepted, because age is a caller policy
+    and the checkpoint chain, not this function, establishes ordering.
+
+    The document must name exactly the top-level fields in
+    :data:`REQUIRED_FIELDS`; any other field is rejected as
+    ``unexpected field <name>`` so unsigned data cannot ride along with a
+    signed receipt.
     """
     if not isinstance(receipt, dict):
         return False, "receipt must be a JSON object"
@@ -121,7 +141,13 @@ def verify_receipt_v2(
         if name not in receipt:
             return False, f"missing field {name}"
 
+    unexpected = set(receipt) - set(REQUIRED_FIELDS)
+    if unexpected:
+        return False, f"unexpected field {min(unexpected)}"
+
     instant = now or datetime.now(UTC)
+    if not isinstance(max_future_skew, timedelta):
+        return False, "max_future_skew must be a timedelta"
 
     try:
         key_id = decode_hex(receipt["key_id"], "key_id")
@@ -162,6 +188,8 @@ def verify_receipt_v2(
     timestamp = receipt["timestamp"]
     if not is_canonical_timestamp(timestamp):
         return False, "timestamp is not in YYYY-MM-DDTHH:MM:SSZ form"
+    if parse_timestamp(timestamp) > instant + max_future_skew:
+        return False, "receipt timestamp is in the future"
 
     n_bytes = receipt["n_bytes"]
     if isinstance(n_bytes, bool) or not isinstance(n_bytes, int) or n_bytes < 0:

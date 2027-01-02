@@ -21,6 +21,7 @@ from .keys import KeyEntry, KeySet, KeySetError
 from .merkle import inclusion_proof, merkle_root, verify_inclusion
 from .policy import load_policy, sign_allowed, verify_allowed
 from .receipt import (
+    MAX_FUTURE_SKEW,
     build_signed_message,
     compute_commitment,
     verify_receipt_v2,
@@ -53,6 +54,7 @@ __all__ = [
     "FIRST_PREVIOUS_CHECKPOINT",
     "MAX_DOCUMENT_BYTES",
     "MAX_DOCUMENT_DEPTH",
+    "MAX_FUTURE_SKEW",
     "EncodingError",
     "KeyEntry",
     "KeySet",

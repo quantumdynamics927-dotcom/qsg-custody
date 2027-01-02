@@ -9,7 +9,7 @@ suite will use.
 from __future__ import annotations
 
 import json
-from pathlib import Path
+from importlib import resources
 
 import pytest
 import receipts_v2_support as support
@@ -29,8 +29,8 @@ from qsg_custody.receipts_v2 import (
 )
 from qsg_custody.receipts_v2.algorithms import lp_key_id, verify_ed25519
 
-DATA = Path(__file__).resolve().parents[1] / "qsg_custody" / "receipts_v2" / "data"
-SUITES_JSON = json.loads((DATA / "suites.json").read_text(encoding="utf-8"))
+DATA = resources.files("qsg_custody.receipts_v2").joinpath("data")
+SUITES_JSON = json.loads(DATA.joinpath("suites.json").read_text(encoding="utf-8"))
 BUILTIN_IDS = {"S-SIG-1", "S-CKP-1", "S-CKP-1F", "S-LEGACY-V1"}
 
 
@@ -160,5 +160,5 @@ class TestDummySuite:
         assert verify_receipt_v2(document, None, keyset, now=support.NOW) == (True, "valid")
 
     def test_dummy_suite_is_not_in_the_data_table(self) -> None:
-        text = (DATA / "suites.json").read_text(encoding="utf-8")
+        text = DATA.joinpath("suites.json").read_text(encoding="utf-8")
         assert "S-TEST-X" not in text

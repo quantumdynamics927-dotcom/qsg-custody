@@ -9,6 +9,7 @@ from __future__ import annotations
 import copy
 import hashlib
 from collections.abc import Callable
+from typing import Any
 
 import pytest
 import receipts_v2_support as support
@@ -63,16 +64,31 @@ def _receipts_for_tree() -> list[dict]:
     ]
 
 
-TREE = _receipts_for_tree()
-CHECKPOINT = support.checkpoint_document(TREE)
-PREV = CHECKPOINT["signatures"]  # placeholder to satisfy linters; overwritten below
-CHECKPOINT_MESSAGE = support.checkpoint_message_of(CHECKPOINT)
-SECOND_CHECKPOINT = support.checkpoint_document(
-    TREE,
-    period_start="2027-01-02T01:00:00Z",
-    period_end="2027-01-02T01:59:59Z",
-    prev_signed_message=CHECKPOINT_MESSAGE,
-)
+_CP_STATE: dict[str, Any] = {}
+
+
+def _checkpoint_state() -> dict[str, Any]:
+    """Build the checkpoint fixtures on first use, skipping without pqcrypto.
+
+    The SLH-DSA half of every checkpoint needs the optional ``pqcrypto``
+    backend. Building this at import time made the whole module fail to
+    collect in a base install; here the skip is reported per test instead.
+    """
+    if not _CP_STATE:
+        support.require_pqcrypto()
+        tree = _receipts_for_tree()
+        checkpoint = support.checkpoint_document(tree)
+        message = support.checkpoint_message_of(checkpoint)
+        second = support.checkpoint_document(
+            tree,
+            period_start="2027-01-02T01:00:00Z",
+            period_end="2027-01-02T01:59:59Z",
+            prev_signed_message=message,
+        )
+        _CP_STATE.update(
+            tree=tree, checkpoint=checkpoint, message=message, second=second
+        )
+    return _CP_STATE
 
 
 def _flip(hex_value: str, position: int = 0) -> str:
@@ -101,13 +117,13 @@ def _mismatched_keyset() -> KeySet:
 
 
 def _checkpoint_with_signatures(signatures: dict[str, str]) -> dict:
-    document = copy.deepcopy(CHECKPOINT)
+    document = copy.deepcopy(_checkpoint_state()["checkpoint"])
     document["signatures"] = signatures
     return document
 
 
 def _checkpoint_signature(variant: str) -> dict[str, str]:
-    signatures = dict(CHECKPOINT["signatures"])
+    signatures = dict(_checkpoint_state()["checkpoint"]["signatures"])
     signatures.pop(variant)
     return signatures
 
@@ -244,27 +260,38 @@ def _cases() -> list[tuple[str, Callable[[], Verdict]]]:
         return _check_receipt(document, reveal=reveal)
 
     def bad_inclusion() -> Verdict:
-        proof = support.proof_for(TREE, 1)
+        tree = _checkpoint_state()["tree"]
+        proof = support.proof_for(tree, 1)
         proof[0] = _flip(proof[0])
-        return verify_checkpoint_inclusion(TREE[1], proof, 1, CHECKPOINT)
+        return verify_checkpoint_inclusion(tree[1], proof, 1, _checkpoint_state()["checkpoint"])
 
     def wrong_inclusion_index() -> Verdict:
-        return verify_checkpoint_inclusion(TREE[1], support.proof_for(TREE, 1), 2, CHECKPOINT)
+        tree = _checkpoint_state()["tree"]
+        return verify_checkpoint_inclusion(
+            tree[1], support.proof_for(tree, 1), 2, _checkpoint_state()["checkpoint"]
+        )
 
     def wrong_tree_size() -> Verdict:
         # A correctly signed checkpoint that claims two leaves for a three-leaf
         # tree: its inclusion proofs cannot reach the root.
-        document = support.checkpoint_document(TREE, tree_size_override=2)
-        return verify_checkpoint_inclusion(TREE[2], support.proof_for(TREE, 2), 2, document)
+        tree = _checkpoint_state()["tree"]
+        document = support.checkpoint_document(tree, tree_size_override=2)
+        return verify_checkpoint_inclusion(tree[2], support.proof_for(tree, 2), 2, document)
 
     def broken_prev() -> Verdict:
+        state = _checkpoint_state()
         document = support.checkpoint_document(
-            TREE,
+            state["tree"],
             period_start="2027-01-02T01:00:00Z",
             period_end="2027-01-02T01:59:59Z",
             prev_hash_override=bytes(range(48)),
         )
-        return verify_checkpoint(document, support.checkpoint_key_set(), now=support.NOW, expected_prev=checkpoint_hash(CHECKPOINT_MESSAGE))
+        return verify_checkpoint(
+            document,
+            support.checkpoint_key_set(),
+            now=support.NOW,
+            expected_prev=checkpoint_hash(state["message"]),
+        )
 
     def test_only_key_against_published_keyset() -> Verdict:
         document = copy.deepcopy(base)
@@ -286,16 +313,18 @@ def _cases() -> list[tuple[str, Callable[[], Verdict]]]:
 
     def context_swap_receipt_as_checkpoint() -> Verdict:
         # A checkpoint-shaped message signed with the receipt context.
-        message = support.checkpoint_message_of(CHECKPOINT)
+        state = _checkpoint_state()
+        message = support.checkpoint_message_of(state["checkpoint"])
         document = _checkpoint_with_signatures(
             {
                 "ML-DSA-87": _sign_with_context(message, support.RECEIPT_CONTEXT),
-                "SLH-DSA-SHA2-256s": CHECKPOINT["signatures"]["SLH-DSA-SHA2-256s"],
+                "SLH-DSA-SHA2-256s": state["checkpoint"]["signatures"]["SLH-DSA-SHA2-256s"],
             }
         )
         return verify_checkpoint(document, support.checkpoint_key_set(), now=support.NOW)
 
     def context_swap_checkpoint_as_receipt() -> Verdict:
+        support.require_pqcrypto()
         message = support.signed_message_of(base)
         signature = support.sign_mldsa87("ckp1", message, support.CHECKPOINT_CONTEXT)
         document = copy.deepcopy(base)
@@ -327,24 +356,27 @@ def _cases() -> list[tuple[str, Callable[[], Verdict]]]:
         )
 
     def checkpoint_suite_changed() -> Verdict:
-        document = copy.deepcopy(CHECKPOINT)
+        document = copy.deepcopy(_checkpoint_state()["checkpoint"])
         document["suite"] = "S-CKP-1F"
         return verify_checkpoint(document, support.checkpoint_key_set(), now=support.NOW)
 
     def checkpoint_unknown_key() -> Verdict:
-        document = copy.deepcopy(CHECKPOINT)
+        document = copy.deepcopy(_checkpoint_state()["checkpoint"])
         document["key_id"] = "11" * 16
         return verify_checkpoint(document, support.checkpoint_key_set(), now=support.NOW)
 
     def checkpoint_bad_root() -> Verdict:
         # A correctly signed checkpoint over an unrelated root: the signature is
         # fine, so only the inclusion proof can tell the root is not ours.
-        document = support.checkpoint_document(TREE, root_override=bytes(range(48)))
-        return verify_checkpoint_inclusion(TREE[0], support.proof_for(TREE, 0), 0, document)
+        tree = _checkpoint_state()["tree"]
+        document = support.checkpoint_document(tree, root_override=bytes(range(48)))
+        return verify_checkpoint_inclusion(tree[0], support.proof_for(tree, 0), 0, document)
 
     def checkpoint_period_inverted() -> Verdict:
         document = support.checkpoint_document(
-            TREE, period_start="2027-01-02T02:00:00Z", period_end="2027-01-02T01:00:00Z"
+            _checkpoint_state()["tree"],
+            period_start="2027-01-02T02:00:00Z",
+            period_end="2027-01-02T01:00:00Z",
         )
         return verify_checkpoint(document, support.checkpoint_key_set(), now=support.NOW)
 

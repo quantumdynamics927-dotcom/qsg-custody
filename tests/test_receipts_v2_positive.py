@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+from datetime import timedelta
 
 import pytest
 import receipts_v2_support as support
@@ -59,6 +60,74 @@ def test_valid_response_verifies_with_the_response_context() -> None:
     ) == (True, "valid")
 
 
+def _receipt_at(timestamp: str) -> dict:
+    return support.receipt_document(
+        key="sig1",
+        request_id="req-freshness",
+        timestamp=timestamp,
+        payload=PAYLOAD,
+        salt=SALT,
+    )
+
+
+def test_receipt_timestamp_beyond_the_skew_is_rejected() -> None:
+    document = _receipt_at("2027-01-02T12:05:01Z")  # now + 301 s
+    assert verify_receipt_v2(document, None, support.KEY_SET, now=support.NOW) == (
+        False,
+        "receipt timestamp is in the future",
+    )
+
+
+def test_receipt_timestamp_within_the_skew_is_accepted() -> None:
+    document = _receipt_at("2027-01-02T12:04:59Z")  # now + 299 s
+    assert verify_receipt_v2(document, None, support.KEY_SET, now=support.NOW) == (True, "valid")
+
+
+def test_receipt_timestamp_at_the_skew_boundary_is_accepted() -> None:
+    document = _receipt_at("2027-01-02T12:05:00Z")  # now + 300 s
+    assert verify_receipt_v2(document, None, support.KEY_SET, now=support.NOW) == (True, "valid")
+
+
+def test_receipt_future_skew_is_configurable() -> None:
+    document = _receipt_at("2027-01-02T12:05:01Z")  # now + 301 s
+    assert verify_receipt_v2(
+        document, None, support.KEY_SET, now=support.NOW, max_future_skew=timedelta(seconds=301)
+    ) == (True, "valid")
+    assert verify_receipt_v2(
+        document, None, support.KEY_SET, now=support.NOW, max_future_skew=timedelta(seconds=300)
+    ) == (False, "receipt timestamp is in the future")
+
+
+def test_unexpected_receipt_field_is_rejected() -> None:
+    document = _receipt_at(TIMESTAMP)
+    document["pad"] = "a" * 200_000
+    assert verify_receipt_v2(document, None, support.KEY_SET, now=support.NOW) == (
+        False,
+        "unexpected field pad",
+    )
+
+
+@support.needs_pqcrypto
+def test_unexpected_checkpoint_field_is_rejected() -> None:
+    receipts = [
+        support.receipt_document(
+            key="sig1",
+            request_id=f"req-extra-{index}",
+            timestamp=f"2027-01-02T00:0{index}:00Z",
+            payload=bytes([index]) * (8 + index),
+            salt=bytes([0x30 + index]) * 16,
+        )
+        for index in range(3)
+    ]
+    document = support.checkpoint_document(receipts)
+    document["pad"] = "a" * 200_000
+    assert verify_checkpoint(document, support.checkpoint_key_set(), now=support.NOW) == (
+        False,
+        "unexpected field pad",
+    )
+
+
+@support.needs_pqcrypto
 @pytest.mark.parametrize("suite_name", ["ckp1", "ckp1f"])
 def test_valid_checkpoint_verifies(suite_name: str) -> None:
     suite_id = "S-CKP-1F" if suite_name == "ckp1f" else "S-CKP-1"
@@ -76,6 +145,7 @@ def test_valid_checkpoint_verifies(suite_name: str) -> None:
     assert verify_checkpoint(document, support.checkpoint_key_set(), now=support.NOW) == (True, "valid")
 
 
+@support.needs_pqcrypto
 def test_checkpoint_chain_links_to_its_predecessor() -> None:
     receipts = [
         support.receipt_document(
@@ -108,6 +178,7 @@ def test_checkpoint_chain_links_to_its_predecessor() -> None:
     assert ok is False and "prev_checkpoint_hash" in reason
 
 
+@support.needs_pqcrypto
 @pytest.mark.parametrize("tree_size", [1, 2, 3, 4])
 def test_inclusion_holds_for_every_leaf(tree_size: int) -> None:
     receipts = [
@@ -216,6 +287,7 @@ class TestWorkerVectors:
             entry["document"], entry["reveal"], self.keyset, now=support.NOW
         )[0] is False
 
+    @support.needs_pqcrypto
     @pytest.mark.parametrize("index", range(len(support.VECTORS["checkpoints"])))
     def test_checkpoint_vectors_verify(self, index: int) -> None:
         entry = self.vectors["checkpoints"][index]

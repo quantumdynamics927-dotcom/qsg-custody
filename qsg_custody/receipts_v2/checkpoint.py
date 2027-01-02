@@ -107,7 +107,13 @@ def verify_checkpoint(
     now: datetime | None = None,
     expected_prev: bytes | None = None,
 ) -> tuple[bool, str]:
-    """Verify one checkpoint's shape, key binding and both signatures."""
+    """Verify one checkpoint's shape, key binding and both signatures.
+
+    The document must name exactly the top-level fields in
+    :data:`REQUIRED_FIELDS`; any other field is rejected as
+    ``unexpected field <name>`` so unsigned data cannot ride along with a
+    signed checkpoint.
+    """
     if not isinstance(checkpoint, dict):
         return False, "checkpoint must be a JSON object"
     if not isinstance(keyset, KeySet):
@@ -115,6 +121,10 @@ def verify_checkpoint(
     for name in REQUIRED_FIELDS:
         if name not in checkpoint:
             return False, f"missing field {name}"
+
+    unexpected = set(checkpoint) - set(REQUIRED_FIELDS)
+    if unexpected:
+        return False, f"unexpected field {min(unexpected)}"
 
     instant = now or datetime.now(UTC)
 
@@ -230,7 +240,7 @@ def verify_checkpoint_inclusion(
             suite_id, key_id, request_id, timestamp, n_bytes, commitment
         )
         siblings = parse_proof(proof)
-    except EncodingError as exc:
+    except (EncodingError, UnicodeEncodeError) as exc:
         return False, str(exc)
 
     if verify_inclusion(message, index, tree_size, root, siblings):

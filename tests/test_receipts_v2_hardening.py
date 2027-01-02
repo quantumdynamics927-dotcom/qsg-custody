@@ -148,6 +148,7 @@ def test_non_canonical_encoding_is_rejected(field: str, name: str, value: str) -
     assert isinstance(reason, str) and reason
 
 
+@support.needs_pqcrypto
 def test_non_canonical_checkpoint_root_is_rejected() -> None:
     tree = [
         support.receipt_document(
@@ -201,6 +202,7 @@ def test_rejects_100000_levels_without_a_recursion_error() -> None:
     assert _rejection_ms(absurd) < 100.0
 
 
+@support.needs_pqcrypto
 def test_largest_valid_object_is_a_256f_checkpoint_with_proofs() -> None:
     tree = [
         support.receipt_document(
@@ -230,6 +232,7 @@ def test_largest_valid_object_is_a_256f_checkpoint_with_proofs() -> None:
     assert isinstance(loads_bounded(text), dict)
 
 
+@support.needs_pqcrypto
 def test_slh_backend_still_verifies_a_real_signature() -> None:
     """The optional import works when present (control for the hidden test)."""
     message = b"control-message"

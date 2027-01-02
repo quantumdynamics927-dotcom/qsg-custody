@@ -10,6 +10,10 @@ document twice must never yield two different values for one key.
 pre-scan, and only then defers to ``loads_strict``. The pre-scan matters:
 ``json`` raises ``RecursionError`` on hostile nesting, which would escape the
 verifier's "never raise" contract.
+
+The input is always strict UTF-8: a non-UTF-8 byte sequence, an unpaired
+surrogate or a leading UTF-8 BOM is a :class:`StrictJSONError`, never a bare
+``UnicodeDecodeError`` or a second accepted spelling of the same document.
 """
 
 from __future__ import annotations
@@ -83,19 +87,23 @@ def loads_bounded(
 
     The size check runs first. For text input a cheap character-count check
     rejects the huge case before UTF-8 encoding: one character is never fewer
-    than one byte, so a longer character count is already too large.
+    than one byte, so a longer character count is already too large. The
+    document is then decoded as strict UTF-8 (a BOM or an unpaired surrogate is
+    rejected), so every failure below is a :class:`StrictJSONError`.
     """
     if isinstance(data, str):
         if len(data) > max_bytes:
             raise StrictJSONError(f"document exceeds {max_bytes} bytes")
-        raw = data.encode("utf-8")
+        try:
+            raw = data.encode("utf-8")
+        except UnicodeEncodeError as exc:
+            raise StrictJSONError("document is not valid UTF-8 text") from exc
     elif isinstance(data, bytes):
         raw = data
     else:
         raise StrictJSONError("document must be text or bytes")
     if len(raw) > max_bytes:
         raise StrictJSONError(f"document exceeds {max_bytes} bytes")
-    scanned = data if isinstance(data, str) else raw
-    if _nesting_exceeds(scanned, max_depth):
+    if _nesting_exceeds(raw, max_depth):
         raise StrictJSONError(f"JSON nesting exceeds {max_depth} levels")
-    return loads_strict(data)
+    return loads_strict(raw)

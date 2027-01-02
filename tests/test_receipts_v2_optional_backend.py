@@ -77,6 +77,7 @@ def test_receipt_verifies_without_pqcrypto(monkeypatch: pytest.MonkeyPatch) -> N
     assert ok is True, reason
 
 
+@support.needs_pqcrypto
 def test_checkpoint_verification_explains_the_missing_backend(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -90,6 +91,17 @@ def test_checkpoint_verification_explains_the_missing_backend(
     assert reason == EXPECTED_HINT
 
 
+@pytest.mark.skipif(support.HAS_PQCRYPTO, reason="the checkpoints extra is installed")
+def test_committed_checkpoint_returns_the_hint_without_pqcrypto() -> None:
+    # A base install still has a committed checkpoint vector to check against:
+    # verifying it must fail closed with the one actionable message.
+    entry = support.VECTORS["checkpoints"][0]
+    ok, reason = verify_checkpoint(entry["document"], support.KEY_SET, now=support.NOW)
+    assert ok is False
+    assert reason == EXPECTED_HINT
+
+
+@support.needs_pqcrypto
 def test_backend_is_available_outside_the_hidden_test() -> None:
     # Guards the monkeypatch above: a later test still sees a working import.
     assert require_slh_dsa("slh_dsa_sha2_256s") is not None

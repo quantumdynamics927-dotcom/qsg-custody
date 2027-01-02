@@ -2,3 +2,7 @@ include NOTICE
 include CONTRIBUTING.md
 include LICENSING.md
 include README.md
+include CHANGELOG.md
+include SECURITY.md
+include constraints/checkpoints.txt
+prune tests

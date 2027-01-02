@@ -144,15 +144,54 @@ def _reject_constant(text: str) -> Any:
     raise JcsError(f"{text} is forbidden in signed JCS payloads")
 
 
+def _decode_document(data: str | bytes) -> str:
+    """Decode a JSON document as strict UTF-8 text, rejecting a leading BOM.
+
+    ``json.loads`` on ``bytes`` auto-detects UTF-8/16/32 with BOM handling, so a
+    non-UTF-8 document could slip through, and a ``UnicodeDecodeError`` would
+    escape as a bare ``ValueError``. Decoding here keeps one encoding (UTF-8),
+    rejects a BOM, and normalises every decode failure to :class:`JcsError`.
+    """
+    if isinstance(data, bytes):
+        try:
+            text = data.decode("utf-8")
+        except UnicodeDecodeError as exc:
+            raise JcsError("document is not valid UTF-8") from exc
+    elif isinstance(data, str):
+        text = data
+        try:
+            text.encode("utf-8")
+        except UnicodeEncodeError as exc:
+            raise JcsError("document is not valid UTF-8 text") from exc
+    else:
+        raise JcsError("document must be text or bytes")
+    if text.startswith("\ufeff"):
+        raise JcsError("document begins with a UTF-8 BOM")
+    return text
+
+
 def loads_strict(data: str | bytes) -> Any:
-    """Parse JSON for signing, rejecting duplicate keys and unsafe numbers."""
-    return json.loads(
-        data,
-        object_pairs_hook=_reject_duplicate_keys,
-        parse_int=_parse_int_strict,
-        parse_float=_reject_float,
-        parse_constant=_reject_constant,
-    )
+    """Parse JSON for signing, rejecting duplicate keys and unsafe numbers.
+
+    The document is decoded as strict UTF-8 first; a non-UTF-8 byte sequence, an
+    unpaired surrogate or a leading BOM raises :class:`JcsError`, so a caller
+    that catches this one type always fails closed.
+    """
+    text = _decode_document(data)
+    try:
+        return json.loads(
+            text,
+            object_pairs_hook=_reject_duplicate_keys,
+            parse_int=_parse_int_strict,
+            parse_float=_reject_float,
+            parse_constant=_reject_constant,
+        )
+    except JcsError:
+        raise
+    except RecursionError as exc:
+        raise JcsError("JSON nesting is too deep") from exc
+    except ValueError as exc:
+        raise JcsError(str(exc)) from exc
 
 
 def canonicalize_signed(value: Any) -> bytes:
